@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>POS ARYA GROSIR</title>
+  <title>ARYA GROSIR - POS</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
@@ -76,7 +76,11 @@
         <div class="grid grid-cols-2 gap-2"><div><label class="block mb-1">Qty</label><input type="text" id="stok-qty" inputmode="numeric" class="w-full p-2 rounded text-xs format-number" placeholder="0"></div><div><label class="block mb-1">Minimal Stok</label><input type="text" id="stok-min" inputmode="numeric" class="w-full p-2 rounded text-xs format-number" placeholder="0"></div></div>
         <div><label class="block mb-1">Satuan</label><input type="text" id="stok-satuan" class="w-full p-2 rounded text-xs uppercase" placeholder="PCS / DUS"></div>
         <div><label class="block mb-1">Harga Pokok</label><input type="text" id="stok-hpokok" inputmode="numeric" class="w-full p-2 rounded text-xs format-number" placeholder="0"></div>
-        <div class="grid grid-cols-2 gap-2"><div><label class="block mb-1">Harga Grosir</label><input type="text" id="stok-hgrosir" inputmode="numeric" class="w-full p-2 rounded text-xs format-number" placeholder="0"></div><div><label class="block mb-1">Harga Retail</label><input type="text" id="stok-hretail" inputmode="numeric" class="w-full p-2 rounded text-xs format-number" placeholder="0"></div></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block mb-1">Harga Grosir</label><input type="text" id="stok-hgrosir" inputmode="numeric" class="w-full p-2 rounded text-xs format-number" placeholder="0"></div>
+          <div><label class="block mb-1">Harga Retail</label><input type="text" id="stok-hretail" inputmode="numeric" class="w-full p-2 rounded text-xs format-number" placeholder="0"></div>
+          <div><label class="block mb-1">Harga Langganan</label><input type="text" id="stok-hlangganan" inputmode="numeric" class="w-full p-2 rounded text-xs format-number" placeholder="0"></div>
+        </div>
         <div class="flex gap-2 pt-2"><button onclick="saveStok()" class="btn-emerald w-full py-2.5 rounded text-xs"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan (F8)</button><button onclick="navigateTo('STOK_SUB')" class="bg-slate-800 w-full py-2.5 rounded text-xs">Batal (F7)</button></div>
       </div>
     </div>
@@ -130,7 +134,10 @@
       <h2 class="text-sm font-bold text-yellow-500 uppercase">Form Penjualan Baru</h2>
       <div class="space-y-2 text-xs">
         <div class="grid grid-cols-2 gap-2"><div><label class="block mb-1">ID Penjualan</label><input type="text" id="jual-id" readonly class="w-full p-2 rounded bg-slate-900 text-xs"></div><div><label class="block mb-1">Tanggal</label><input type="date" id="jual-tgl" class="w-full p-2 rounded text-xs"></div></div>
-        <div class="grid grid-cols-2 gap-2"><div><label class="block mb-1">Tipe Customer</label><select id="jual-tipe" class="w-full p-2 rounded text-xs" onchange="calcTotalJualItem()"><option value="retail">Retail</option><option value="grosir">Grosir</option></select></div><div><label class="block mb-1">Nama Pembeli</label><input type="text" id="jual-pembeli" class="w-full p-2 rounded text-xs" placeholder="Nama Pembeli"></div></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block mb-1">Tipe Customer</label><select id="jual-tipe" class="w-full p-2 rounded text-xs" onchange="calcTotalJualItem()"><option value="retail">Retail</option><option value="grosir">Grosir</option><option value="langganan">Langganan</option></select></div>
+          <div><label class="block mb-1">Nama Pembeli</label><input type="text" id="jual-pembeli" class="w-full p-2 rounded text-xs" placeholder="Nama Pembeli"></div>
+        </div>
         <div><label class="block mb-1">Barcode</label><div class="flex gap-2"><input type="text" id="jual-barcode" class="w-full p-2 rounded text-xs" placeholder="Scan Barcode"><button onclick="openScanner('jual-barcode', autoFillJualByBarcode)" class="btn-emerald px-3 rounded"><i class="fa-solid fa-camera"></i></button></div></div>
         <div class="relative"><label class="block mb-1">Nama Barang</label><input type="text" id="jual-nama" oninput="searchCatalog(this.value, 'jual')" class="w-full p-2 rounded text-xs" placeholder="Ketik nama barang..."><div id="jual-dropdown" class="absolute left-0 right-0 bg-slate-900 z-50 rounded border border-slate-700 max-h-36 overflow-y-auto hidden mt-1"></div></div>
         <div class="grid grid-cols-3 gap-2"><div><label class="block mb-1">Qty</label><input type="text" id="jual-qty" inputmode="numeric" oninput="calcTotalJualItem()" class="w-full p-2 rounded text-xs format-number" placeholder="0"></div><div><label class="block mb-1">Satuan</label><input type="text" id="jual-satuan" readonly class="w-full p-2 rounded bg-slate-900 text-xs"></div><div><label class="block mb-1">Total Harga</label><input type="text" id="jual-totalitem" readonly class="w-full p-2 rounded bg-slate-900 text-xs format-number" placeholder="0"></div></div>
@@ -258,7 +265,6 @@
     <div id="interactive" class="w-full max-w-xs mx-auto overflow-hidden rounded-lg border-2 border-yellow-500"></div>
     <div class="text-center text-[11px] text-slate-400 pb-2">Arahkan kamera ke barcode barang</div>
   </div>
-
   <script>
     let appData = { katalog:[], belanja:[], penjualan:[], pengeluaran:[], tambahModal:[], ambilLaba:[], pesananManual:[], cartBelanja:[], cartJual:[], currentSelectedBarang:null };
     let editingBelanjaTx=null, editingJualTx=null, currentSelectedTx=null;
@@ -438,14 +444,25 @@
           document.getElementById('stok-hpokok').value = item.hargaPokok ? item.hargaPokok.toLocaleString('id-ID') : '';
           document.getElementById('stok-hgrosir').value = item.hargaGrosir ? item.hargaGrosir.toLocaleString('id-ID') : '';
           document.getElementById('stok-hretail').value = item.hargaRetail ? item.hargaRetail.toLocaleString('id-ID') : '';
+          document.getElementById('stok-hlangganan').value = item.hargaLangganan ? item.hargaLangganan.toLocaleString('id-ID') : '';
         }
-      } else ['stok-barcode','stok-nama','stok-qty','stok-min','stok-satuan','stok-hpokok','stok-hgrosir','stok-hretail'].forEach(id => document.getElementById(id).value = '');
+      } else ['stok-barcode','stok-nama','stok-qty','stok-min','stok-satuan','stok-hpokok','stok-hgrosir','stok-hretail','stok-hlangganan'].forEach(id => document.getElementById(id).value = '');
     }
     function saveStok() {
       const barcode = document.getElementById('stok-barcode').value.trim();
       const nama = document.getElementById('stok-nama').value.trim().toUpperCase();
       if(!barcode || !nama) return alert("Barcode dan Nama Barang wajib diisi!");
-      const newItem = { barcode, nama, qty:parseNum(document.getElementById('stok-qty').value), minQty:parseNum(document.getElementById('stok-min').value), satuan:document.getElementById('stok-satuan').value.toUpperCase(), hargaPokok:parseNum(document.getElementById('stok-hpokok').value), hargaGrosir:parseNum(document.getElementById('stok-hgrosir').value), hargaRetail:parseNum(document.getElementById('stok-hretail').value) };
+      const newItem = {
+        barcode,
+        nama,
+        qty:parseNum(document.getElementById('stok-qty').value),
+        minQty:parseNum(document.getElementById('stok-min').value),
+        satuan:document.getElementById('stok-satuan').value.toUpperCase(),
+        hargaPokok:parseNum(document.getElementById('stok-hpokok').value),
+        hargaGrosir:parseNum(document.getElementById('stok-hgrosir').value),
+        hargaRetail:parseNum(document.getElementById('stok-hretail').value),
+        hargaLangganan:parseNum(document.getElementById('stok-hlangganan').value)
+      };
       const existingIndex = appData.katalog.findIndex(k => k.barcode === barcode);
       if(existingIndex >= 0) appData.katalog[existingIndex] = newItem; else appData.katalog.push(newItem);
       saveData(); renderStokList(); navigateTo('STOK_SUB');
@@ -456,7 +473,7 @@
     function renderStokList() {
       const container = document.getElementById('stok-list');
       const sorted = [...appData.katalog].sort((a,b) => (a.nama||'').localeCompare(b.nama||''));
-      container.innerHTML = sorted.map(k => `<div class="card-menu p-3 rounded-lg flex justify-between items-center text-xs"><div onclick="openFormStok('${k.barcode}')" class="cursor-pointer flex-grow space-y-1"><p class="font-extrabold text-sm text-yellow-400 uppercase tracking-wide">${k.nama}</p><div class="flex items-center gap-3 text-xs"><span class="text-slate-300 font-semibold">Min Stok: <strong class="text-slate-100">${k.minQty.toLocaleString('id-ID')}</strong></span><span class="px-2 py-0.5 rounded font-black text-xs ${k.qty <= k.minQty ? 'bg-red-950 text-red-400 border border-red-700' : 'bg-emerald-950 text-emerald-400 border border-emerald-700'}">Stok: ${k.qty.toLocaleString('id-ID')} ${k.satuan}</span></div></div><button onclick="deleteStok('${k.barcode}')" class="text-red-500 p-2 text-base"><i class="fa-solid fa-trash"></i></button></div>`).join('');
+      container.innerHTML = sorted.map(k => `<div class="card-menu p-3 rounded-lg flex justify-between items-center text-xs"><div onclick="openFormStok('${k.barcode}')" class="cursor-pointer flex-grow space-y-1"><p class="font-extrabold text-sm text-yellow-400 uppercase tracking-wide">${k.nama}</p><div class="flex items-center gap-3 text-xs flex-wrap"><span class="text-slate-300 font-semibold">Min Stok: <strong class="text-slate-100">${k.minQty.toLocaleString('id-ID')}</strong></span><span class="px-2 py-0.5 rounded font-black text-xs ${k.qty <= k.minQty ? 'bg-red-950 text-red-400 border border-red-700' : 'bg-emerald-950 text-emerald-400 border border-emerald-700'}">Stok: ${k.qty.toLocaleString('id-ID')} ${k.satuan}</span>${k.hargaLangganan ? `<span class="text-[10px] text-amber-300 font-semibold">Langganan: Rp ${Number(k.hargaLangganan).toLocaleString('id-ID')}</span>` : ''}</div></div><button onclick="deleteStok('${k.barcode}')" class="text-red-500 p-2 text-base"><i class="fa-solid fa-trash"></i></button></div>`).join('');
     }
     function searchCatalog(query, module) {
       const dropdown = document.getElementById(module + '-dropdown');
@@ -478,6 +495,17 @@
     }
     function autoFillBelanjaByBarcode(barcode) { selectCatalogItem(barcode, 'belanja'); }
     function autoFillJualByBarcode(barcode) { selectCatalogItem(barcode, 'jual'); }
+
+    // Helper harga jual berdasarkan tipe customer (retail / grosir / langganan)
+    function getHargaByCustomerType(barang, tipe) {
+      if (!barang) return 0;
+      const retail = Number(barang.hargaRetail ?? barang.hargaJual ?? barang.jual ?? 0) || 0;
+      const grosir = Number(barang.hargaGrosir ?? barang.grosir ?? retail) || retail;
+      const langgananRaw = Number(barang.hargaLangganan ?? barang.langganan ?? 0) || 0;
+      if (tipe === 'grosir') return grosir;
+      if (tipe === 'langganan') return langgananRaw > 0 ? langgananRaw : retail;
+      return retail;
+    }
 
     // BELANJA
     function openFormBelanja() {
@@ -573,7 +601,8 @@
     function calcTotalJualItem() {
       if(!appData.currentSelectedBarang) return;
       const qty = parseNum(document.getElementById('jual-qty').value);
-      const harga = document.getElementById('jual-tipe').value === 'grosir' ? appData.currentSelectedBarang.hargaGrosir : appData.currentSelectedBarang.hargaRetail;
+      const tipe = document.getElementById('jual-tipe').value;
+      const harga = getHargaByCustomerType(appData.currentSelectedBarang, tipe);
       const total = qty * harga;
       document.getElementById('jual-totalitem').value = total ? total.toLocaleString('id-ID') : '';
     }
@@ -615,7 +644,7 @@
       }
     }
     function renderPenjualanList() {
-      document.getElementById('penjualan-list').innerHTML = appData.penjualan.map(p => `<div onclick="openDetailTx('${p.id}', 'PENJUALAN')" class="card-menu p-3 rounded-lg flex justify-between items-center text-xs cursor-pointer"><div class="space-y-1"><div class="flex items-center gap-2"><span class="text-[10px] text-slate-400 font-mono">${p.tgl}</span><span class="font-extrabold text-yellow-400 uppercase">${p.pembeli}</span></div><div class="text-xs text-slate-200">ID: <strong class="text-slate-100">${p.id}</strong> | Total: <strong class="text-yellow-400">Rp ${p.totalHarga.toLocaleString('id-ID')}</strong></div></div><div class="flex items-center gap-2"><button onclick="deletePenjualan('${p.id}', event)" class="text-red-500 hover:text-red-400 p-2 text-base"><i class="fa-solid fa-trash"></i></button><span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-bold border border-emerald-700">LUNAS</span></div></div>`).join('');
+      document.getElementById('penjualan-list').innerHTML = appData.penjualan.map(p => `<div onclick="openDetailTx('${p.id}', 'PENJUALAN')" class="card-menu p-3 rounded-lg flex justify-between items-center text-xs cursor-pointer"><div class="space-y-1"><div class="flex items-center gap-2"><span class="text-[10px] text-slate-400 font-mono">${p.tgl}</span><span class="font-extrabold text-yellow-400 uppercase">${p.pembeli}</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 uppercase">${p.tipe||'retail'}</span></div><div class="text-xs text-slate-200">ID: <strong class="text-slate-100">${p.id}</strong> | Total: <strong class="text-yellow-400">Rp ${p.totalHarga.toLocaleString('id-ID')}</strong></div></div><div class="flex items-center gap-2"><button onclick="deletePenjualan('${p.id}', event)" class="text-red-500 hover:text-red-400 p-2 text-base"><i class="fa-solid fa-trash"></i></button><span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-bold border border-emerald-700">LUNAS</span></div></div>`).join('');
     }
 
     // PERKIRAAN BELANJA
@@ -649,7 +678,7 @@
       const tx = appData.penjualan.find(p => p.id === txId); if(!tx) return;
       editingJualTx = JSON.parse(JSON.stringify(tx)); currentSelectedTx = editingJualTx;
       document.getElementById('detail-tx-title').innerText = "Detail " + editingJualTx.id;
-      document.getElementById('detail-tx-tgl').innerText = "Tanggal: " + editingJualTx.tgl + " | Pembeli: " + (editingJualTx.pembeli||'Umum');
+      document.getElementById('detail-tx-tgl').innerText = "Tanggal: " + editingJualTx.tgl + " | Pembeli: " + (editingJualTx.pembeli||'Umum') + " (" + (editingJualTx.tipe||'retail').toUpperCase() + ")";
       closeModalTambahItemJualDetail(); renderJualDetailItems(); navigateTo('DETAIL_TRANSAKSI');
     }
     function renderJualDetailItems() {
@@ -665,7 +694,7 @@
     function closeModalTambahItemJualDetail() { document.getElementById('form-add-item-jual-detail').classList.add('hidden'); ['detail-add-jual-nama','detail-add-jual-qty','detail-add-jual-satuan','detail-add-jual-total'].forEach(id => document.getElementById(id).value=''); }
     function calcTotalDetailAddJualItem() {
       const qty=parseNum(document.getElementById('detail-add-jual-qty').value), tipe=editingJualTx?editingJualTx.tipe:'retail';
-      const harga = appData.currentSelectedBarang ? (tipe==='grosir'?appData.currentSelectedBarang.hargaGrosir:appData.currentSelectedBarang.hargaRetail) : 0;
+      const harga = getHargaByCustomerType(appData.currentSelectedBarang, tipe);
       const total = qty * harga;
       document.getElementById('detail-add-jual-total').value = total ? total.toLocaleString('id-ID') : '';
     }
