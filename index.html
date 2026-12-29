@@ -269,6 +269,7 @@
       setupFormatInputs();
       setupKeyboardNavigation();
       renderAllData();
+      autoPullIfEmpty();
       setInterval(checkAutoBackup, 60000);
     };
     function exitApp() {
@@ -277,16 +278,55 @@
         else window.close();
       }
     }
+    function unwrapSyncPayload(raw) {
+      let curr = raw;
+      for (let i = 0; i < 5; i++) {
+        if (curr && typeof curr === 'object' && !Array.isArray(curr) && curr.data && typeof curr.data === 'object' && !Array.isArray(curr.data)) {
+          curr = curr.data;
+        } else break;
+      }
+      return (curr && typeof curr === 'object' && !Array.isArray(curr)) ? curr : {};
+    }
+    function normalizeAppDataFromPayload(raw, keepCarts = true) {
+      const p = unwrapSyncPayload(raw);
+      const pickArr = (keys) => {
+        for (const k of keys) {
+          if (Array.isArray(p[k])) return p[k];
+        }
+        return [];
+      };
+      return {
+        katalog: pickArr(['katalog', 'KATALOG']),
+        belanja: pickArr(['belanja', 'BELANJA']),
+        penjualan: pickArr(['penjualan', 'PENJUALAN']),
+        pengeluaran: pickArr(['pengeluaran', 'PENGELUARAN']),
+        tambahModal: pickArr(['tambahModal', 'modal', 'TAMBAH_MODAL']),
+        ambilLaba: pickArr(['ambilLaba', 'laba', 'AMBIL_LABA']),
+        pesananManual: pickArr(['pesananManual', 'pesanan', 'PESANAN_MANUAL']),
+        cartBelanja: keepCarts && Array.isArray(appData.cartBelanja) ? appData.cartBelanja : [],
+        cartJual: keepCarts && Array.isArray(appData.cartJual) ? appData.cartJual : [],
+        currentSelectedBarang: keepCarts ? (appData.currentSelectedBarang || null) : null
+      };
+    }
     function loadLocalStorage() {
       const saved = localStorage.getItem('ARYA_POS_DATA');
-      if(saved) { try { appData = Object.assign(appData, JSON.parse(saved)); } catch(e){} }
+      if(saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          appData = Object.assign(appData, normalizeAppDataFromPayload(parsed, true));
+        } catch(e){}
+      }
       if(!appData.pesananManual) appData.pesananManual = [];
       if(!appData.tambahModal) appData.tambahModal = [];
       if(!appData.ambilLaba) appData.ambilLaba = [];
       const url = localStorage.getItem('ARYA_POS_SCRIPT_URL');
-      if(url) document.getElementById('script-url').value = url;
+      if(url && document.getElementById('script-url')) document.getElementById('script-url').value = url;
     }
-    function saveData() { localStorage.setItem('ARYA_POS_DATA', JSON.stringify(appData)); }
+    function saveData() {
+      const clean = normalizeAppDataFromPayload(appData, true);
+      appData = clean;
+      localStorage.setItem('ARYA_POS_DATA', JSON.stringify(clean));
+    }
     function navigateTo(viewId) {
       if(navigationStack[navigationStack.length - 1] !== viewId) { navigationStack.push(viewId); history.pushState({ view: viewId }, ''); }
       renderView(viewId);
@@ -753,29 +793,49 @@
       const el = document.getElementById('sync-status');
       if (el) { el.className = `text-[11px] text-center pt-1 font-semibold ${colorClass}`; el.innerText = msg; }
     }
-    function syncData(action) {
-      const url = localStorage.getItem('ARYA_POS_SCRIPT_URL');
-      if(!url) return alert("Masukkan URL Google Apps Script terlebih dahulu!");
+    function hasAnyAppData() {
+      return (appData.katalog?.length || 0) > 0 ||
+             (appData.belanja?.length || 0) > 0 ||
+             (appData.penjualan?.length || 0) > 0 ||
+             (appData.pengeluaran?.length || 0) > 0;
+    }
+    function autoPullIfEmpty() {
+      const url = (localStorage.getItem('ARYA_POS_SCRIPT_URL') || '').trim();
+      if (!url || hasAnyAppData()) return;
+      syncData('PULL', true);
+    }
+    function syncData(action, silent = false) {
+      const url = (localStorage.getItem('ARYA_POS_SCRIPT_URL') || document.getElementById('script-url')?.value || '').trim();
+      if(!url) return silent ? null : alert("Masukkan URL Google Apps Script terlebih dahulu!");
       if(action === 'PUSH') {
         setSyncStatus("Sedang mengirim data ke Spreadsheet...", "text-yellow-400");
-        fetch(url, { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(appData) })
-          .then(() => { setSyncStatus("Kirim data selesai! (" + new Date().toLocaleTimeString('id-ID') + ")", "text-emerald-400"); alert("Data berhasil dikirim ke Spreadsheet!"); })
-          .catch(err => { setSyncStatus("Gagal mengirim data.", "text-red-400"); alert("Gagal mengirim data: " + err); });
+        const cleanPayload = normalizeAppDataFromPayload(appData, false);
+        fetch(url, { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(cleanPayload) })
+          .then(() => { setSyncStatus("Kirim data selesai! (" + new Date().toLocaleTimeString('id-ID') + ")", "text-emerald-400"); if(!silent) alert("Data berhasil dikirim ke Spreadsheet!"); })
+          .catch(err => { setSyncStatus("Gagal mengirim data.", "text-red-400"); if(!silent) alert("Gagal mengirim data: " + err); });
       } else {
         setSyncStatus("Sedang menarik data dari Spreadsheet...", "text-blue-400");
-        fetch(url).then(res => res.json()).then(data => {
-          if(data && data.status !== 'error') {
-            appData = Object.assign({ katalog:[], belanja:[], penjualan:[], pengeluaran:[], tambahModal:[], ambilLaba:[], pesananManual:[], cartBelanja:[], cartJual:[], currentSelectedBarang:null }, data);
-            saveData(); renderAllData();
-            setSyncStatus("Tarik data selesai! (" + new Date().toLocaleTimeString('id-ID') + ")", "text-emerald-400");
-            alert("Data berhasil ditarik dari Spreadsheet!");
-          } else throw new Error(data && data.message ? data.message : "Format data tidak valid.");
-        }).catch(err => { setSyncStatus("Gagal menarik data.", "text-red-400"); alert("Gagal menarik data: " + err); });
+        const pullUrl = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+        fetch(pullUrl, { method:'GET', cache:'no-store' })
+          .then(res => res.json())
+          .then(raw => {
+            if(raw && raw.status !== 'error') {
+              appData = normalizeAppDataFromPayload(raw, true);
+              saveData();
+              renderAllData();
+              renderView(getCurrentView());
+              setSyncStatus("Tarik data selesai! (" + new Date().toLocaleTimeString('id-ID') + ")", "text-emerald-400");
+              if(!silent) alert("Data berhasil ditarik dari Spreadsheet!");
+            } else throw new Error(raw && raw.message ? raw.message : "Format data tidak valid.");
+          })
+          .catch(err => { setSyncStatus("Gagal menarik data.", "text-red-400"); if(!silent) alert("Gagal menarik data: " + err); });
       }
     }
     function checkAutoBackup() {
-      const url = localStorage.getItem('ARYA_POS_SCRIPT_URL');
-      if(url) fetch(url, { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(appData) }).catch(() => {});
+      const url = (localStorage.getItem('ARYA_POS_SCRIPT_URL') || '').trim();
+      if(!url || !hasAnyAppData()) return;
+      const cleanPayload = normalizeAppDataFromPayload(appData, false);
+      fetch(url, { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(cleanPayload) }).catch(() => {});
     }
     function renderAllData() {
       renderStokList(); renderBelanjaList(); renderPenjualanList(); renderPengeluaranList();
